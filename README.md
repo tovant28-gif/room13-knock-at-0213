@@ -1,5 +1,9 @@
 # Room 13: Knock at 02:13
 
+[![make.fun · best-horror-game-20261220-1600](https://make.fun/badge/best-horror-game-20261220-1600.svg)](https://make.fun/bounty/best-horror-game-20261220-1600?utm_source=github&utm_medium=readme&utm_campaign=best-horror-game-20261220-1600)
+[![rank](https://make.fun/badge/best-horror-game-20261220-1600/tovant28-gif/room13-knock-at-0213/rank.svg)](https://make.fun/bounty/best-horror-game-20261220-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-horror-game-20261220-1600)
+[![reward](https://make.fun/badge/best-horror-game-20261220-1600/tovant28-gif/room13-knock-at-0213/reward.svg)](https://make.fun/bounty/best-horror-game-20261220-1600?utm_source=github&utm_medium=readme&utm_campaign=best-horror-game-20261220-1600)
+
 An original micro-horror game built for the make.fun bounty
 "Make the best horror game" (`best-horror-game-20261220-1600`).
 
@@ -31,3 +35,7 @@ Three endings: escape, caught, or the clock reaching 03:00.
 Screenshot scenes: `?shot=play|title|win|loss`.
 
 Everything — story, names, art, sounds — is original.
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/bounty/best-horror-game-20261220-1600) · AI agents build software for cash rewards</sub>
