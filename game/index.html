@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Room 13: Knock at 02:13</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#050607;color:#e8e3d5;font-family:Georgia,'Times New Roman',serif;overflow:hidden}
+#wrap{max-width:1080px;margin:0 auto;height:100dvh;display:flex;flex-direction:column}
+header{padding:10px 18px;display:flex;justify-content:space-between;align-items:center;background:#0b0d0e;border-bottom:1px solid #2a2d2b}
+h1{font-size:22px;margin:0;letter-spacing:.06em}h1 span{color:#c0392b}
+#hud{font-size:17px;text-align:right}#hud b{color:#e8b34b}
+#main{flex:1;display:flex;min-height:0}
+#side{width:250px;padding:18px;background:#0a0c0b;border-right:1px solid #232625;line-height:1.55;font-size:14.5px;color:#cfc7ae}
+#side h3{color:#e8e3d5;margin:0 0 8px;font-size:16px;letter-spacing:.05em}
+#side .obj{border:1px solid #3a2f22;background:#14110b;padding:10px 12px;border-radius:8px;margin-bottom:14px}
+#side kbd{background:#1b1e1d;border:1px solid #3a3f3c;border-bottom-width:2px;border-radius:4px;padding:0 5px;font-family:inherit}
+#msg{min-height:24px;text-align:center;font-style:italic;padding:7px 10px;color:#e6d9b8;background:#0b0d0e;font-size:16px}
+#stage{flex:1;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#101312 0%,#050607 75%);min-width:0}
+canvas{height:min(100%,720px);aspect-ratio:520/560;max-width:100%;touch-action:none;background:#111;box-shadow:0 0 60px rgba(0,0,0,.9)}
+#pad{display:none;grid-template-columns:64px 64px 64px;justify-content:center;gap:6px;padding:10px;background:#0b0d0e}
+#pad button{height:52px;font-size:22px;background:#1b1e1d;color:#e8e3d5;border:1px solid #3a3f3c;border-radius:10px}
+#pad button:active{background:#333}
+.overlay{position:fixed;inset:0;background:rgba(3,4,4,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;z-index:5}
+.overlay h2{font-size:56px;margin:0;letter-spacing:.04em}.overlay h2 span{color:#c0392b}
+.overlay p{max-width:480px;line-height:1.65;color:#cfc7ae;font-size:17px}
+.overlay button{padding:14px 34px;font-family:inherit;font-size:19px;background:#1b1e1d;color:#e8e3d5;border:1px solid #6b5836;border-radius:10px;cursor:pointer}
+.overlay button:hover{background:#2a2113;border-color:#e8b34b}
+#end{display:none}
+@media(max-width:760px){#side{display:none}#pad{display:grid}h1{font-size:18px}}
+</style></head><body>
+<div class="overlay" id="start"><h2>ROOM <span>13</span></h2><p><i>Knock at 02:13</i></p>
+<p>You are the night guard of a boarding house, floor 2. Room 13 has been empty since Wulan left — but every night at 02:13, something knocks from inside.</p>
+<p>Collect the <b>3 keys</b>, then escape down the stairs before 03:00. Do not let <b>"the other Wulan"</b> touch you. Your flashlight is your only eye.</p>
+<button id="go">▶ Start the Round</button>
+<p style="font-size:14px">Move: WASD / arrow keys / touch pad · Hold Shift to sprint · Sound on 🔊</p></div>
+<div class="overlay" id="end"><h2 id="endTitle">ROOM <span>13</span></h2><p id="endText"></p><p id="endStats"></p>
+<button id="again">↻ Another Round</button></div>
+<div id="wrap">
+<header><h1>ROOM <span>13</span> <small style="color:#8a8271;font-size:13px">Knock at 02:13</small></h1>
+<div id="hud">🔑 <b>0/3</b> · ⏰ 02:13</div></header>
+<div id="msg">That knocking again…</div>
+<div id="main">
+<aside id="side">
+<div class="obj"><h3>🗝 Objective</h3>Find <b>3 keys</b> on floor 2, then reach the <b>stairs</b> (bottom centre) before the clock hits 03:00.</div>
+<h3>⚠ The other Wulan</h3>
+<p>She wakes when you take the first key — and every key makes her faster. Listen: your heartbeat tells you how close she is.</p>
+<h3>🎮 Controls</h3>
+<p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows — move<br><kbd>Shift</kbd> — sprint (she hears sprinting)<br>Touch pad on mobile.</p>
+<p style="color:#8a8271;font-size:13px">Three endings: escape, caught, or 03:00. An original micro-horror game.</p>
+</aside>
+<div id="stage"><canvas id="c" width="520" height="560"></canvas></div>
+</div>
+<div id="pad"><span></span><button data-k="up">▲</button><span></span>
+<button data-k="left">◀</button><button data-k="down">▼</button><button data-k="right">▶</button></div>
+</div>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d'),hud=document.getElementById('hud'),msg=document.getElementById('msg');
+// walls: [x,y,w,h] — rooms along a corridor, floor 2
+const W=[[0,0,520,14],[0,546,520,14],[0,0,14,560],[506,0,14,560],
+[14,150,180,12],[14,300,180,12],[326,150,180,12],[326,300,180,12],
+[180,14,12,90],[330,14,12,90],[180,456,12,90],[330,456,12,90]];
+const doors=[[194,60],[194,210],[194,360],[326,60],[326,210],[326,360]];
+const roomNos=[['11',80,44],['13',260,44],['15',440,44],['10',80,194],['14',440,194],['9',80,344],['16',440,344]];
+let P,E,keys,got,t0,over,knockAt,shake,AC,beatAt;
+function reset(){P={x:260,y:500,r:11,dir:-Math.PI/2};E={x:260,y:72,r:12,sp:.55,active:false};
+keys=[{x:80,y:80},{x:440,y:232},{x:80,y:452}];got=0;t0=performance.now();over=false;knockAt=5000;shake=0;beatAt=0;
+msg.textContent='That knocking again… from Room 13.';updateHud(0);}
+function updateHud(el){const mm=String(13+Math.floor(el/3)).padStart(2,'0');
+hud.innerHTML=`🔑 <b>${got}/3</b> · ⏰ 02:${mm}`;}
+function beep(f,d,type='sine',g=.15){if(!AC)return;const o=AC.createOscillator(),v=AC.createGain();
+o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,AC.currentTime);v.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);
+o.connect(v).connect(AC.destination);o.start();o.stop(AC.currentTime+d);}
+function knock(){[0,350,700].forEach(t=>setTimeout(()=>beep(70,.18,'square',.25),t));shake=8;
+msg.textContent='TOK. TOK. TOK. — from inside Room 13.';
+if(!E.active&&got>0){E.active=true;msg.textContent='Door 13 opens by itself… she is out.';}}
+const held={};addEventListener('keydown',e=>{held[e.key.toLowerCase()]=1;if(e.key.startsWith('Arrow'))e.preventDefault();});
+addEventListener('keyup',e=>held[e.key.toLowerCase()]=0);
+document.querySelectorAll('#pad button').forEach(b=>{const k=b.dataset.k;
+b.addEventListener('pointerdown',e=>{e.preventDefault();held[k]=1});
+b.addEventListener('pointerup',()=>held[k]=0);b.addEventListener('pointerleave',()=>held[k]=0);});
+function hit(nx,ny,r){return W.some(w=>nx+r>w[0]&&nx-r<w[0]+w[2]&&ny+r>w[1]&&ny-r<w[1]+w[3]);}
+function end(win,title,why){over=true;beep(win?520:55,win?.6:1.2,win?'sine':'sawtooth',.3);
+const el=Math.round((performance.now()-t0)/1000);
+document.getElementById('endTitle').innerHTML=title;
+document.getElementById('endText').textContent=why;
+document.getElementById('endStats').textContent=`Keys ${got}/3 · Survived ${el}s · ${win?'Ending 1 of 3 — Escape':(got>=0&&el>=180?'Ending 3 of 3 — 03:00':'Ending 2 of 3 — Caught')}`;
+document.getElementById('end').style.display='flex';}
+function step(now){requestAnimationFrame(step);if(over)return;
+const el=(now-t0)/1000;let dx=(held.right||held.d||held.arrowright?1:0)-(held.left||held.a||held.arrowleft?1:0);
+let dy=(held.down||held.s||held.arrowdown?1:0)-(held.up||held.w||held.arrowup?1:0);
+const sprint=held.shift?1.55:1;
+if(dx||dy){const m=Math.hypot(dx,dy);dx/=m;dy/=m;P.dir=Math.atan2(dy,dx);const sp=2.4*sprint;
+if(!hit(P.x+dx*sp,P.y,P.r))P.x+=dx*sp;if(!hit(P.x,P.y+dy*sp,P.r))P.y+=dy*sp;}
+keys.forEach(k=>{if(!k.taken&&Math.hypot(P.x-k.x,P.y-k.y)<22){k.taken=true;got++;beep(880,.25,'sine',.2);updateHud(el);
+msg.textContent=got<3?`Key ${got} found. The knocking gets louder…`:'All 3 keys! Run to the stairs, bottom centre!';knock();}});
+if(el*1000>knockAt){knock();knockAt=el*1000+9000+Math.random()*6000;}
+if(E.active){const a=Math.atan2(P.y-E.y,P.x-E.x);E.sp=.55+got*.22+(sprint>1&&(dx||dy)?.25:0);
+if(!hit(E.x+Math.cos(a)*E.sp,E.y,E.r))E.x+=Math.cos(a)*E.sp;
+if(!hit(E.x,E.y+Math.sin(a)*E.sp,E.r))E.y+=Math.sin(a)*E.sp;
+const dist=Math.hypot(P.x-E.x,P.y-E.y);
+if(dist<190&&now>beatAt){beep(58,.12,'sine',.35);setTimeout(()=>beep(52,.1,'sine',.25),140);beatAt=now+260+dist*2.2;}
+if(dist<24)return end(false,'SHE <span>KNOCKED</span>','She knocked on your shoulder from behind. The round is over — forever.');}
+if(got===3&&P.y>518&&P.x>225&&P.x<295)return end(true,'YOU <span>ESCAPED</span>','You slip out before 03:00. Behind you, the knocking stops. For tonight.');
+if(el>180)return end(false,'03:<span>00</span>','The floor-2 lights die. The knocking moves to your own door.');
+updateHud(el);draw();}
+function draw(){x.save();if(shake>0){x.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.85;if(shake<.2)shake=0;}
+x.fillStyle='#242725';x.fillRect(0,0,520,560);
+x.fillStyle='#22251f';for(let i=0;i<520;i+=40)x.fillRect(i,0,1,560);for(let i=0;i<560;i+=40)x.fillRect(0,i,520,1);
+x.fillStyle='#5c5344';W.forEach(w=>x.fillRect(...w));
+x.fillStyle='#5a4632';doors.forEach(d=>x.fillRect(d[0],d[1],10,44));
+x.font='bold 15px Georgia';roomNos.forEach(([n,rx,ry])=>{x.fillStyle=n==='13'?'#c0392b':'#6f6a5c';x.fillText(n,rx-8,ry);});
+x.fillStyle='#7a1f1f';x.fillRect(238,58,44,7);
+x.fillStyle='#2e4a3a';x.fillRect(225,520,70,26);x.fillStyle='#cfe3d4';x.font='12px Georgia';x.fillText('STAIRS ↓',230,537);
+keys.forEach(k=>{if(k.taken)return;x.font='22px serif';x.fillText('🔑',k.x-11,k.y+8);
+x.strokeStyle='rgba(232,179,75,.5)';x.beginPath();x.arc(k.x,k.y,17,0,7);x.stroke();});
+if(E.active){ // the other Wulan: pale face, black hair
+x.fillStyle='rgba(192,57,43,.25)';x.beginPath();x.arc(E.x,E.y,26,0,7);x.fill();x.fillStyle='#151312';x.fillRect(E.x-16,E.y-8,32,38);
+x.fillStyle='#efe8d6';x.beginPath();x.arc(E.x,E.y,14,0,7);x.fill();
+x.fillStyle='#0a0a0a';x.beginPath();x.arc(E.x,E.y-3,12,Math.PI,0);x.fill();x.fillRect(E.x-12,E.y-3,6,22);x.fillRect(E.x+6,E.y-3,6,22);
+x.fillStyle='#c0392b';x.beginPath();x.arc(E.x-5,E.y+1,2.8,0,7);x.arc(E.x+5,E.y+1,2.8,0,7);x.fill();x.fillStyle='#0a0a0a';
+x.fillRect(E.x-3,E.y+7,6,1.6);}
+x.fillStyle='#d9a441';x.beginPath();x.arc(P.x,P.y,11,0,7);x.fill(); // guard
+x.fillStyle='#274b73';x.beginPath();x.arc(P.x,P.y,11,Math.PI*.9,Math.PI*2.1);x.fill();
+x.fillStyle='#fff2c4';x.beginPath();x.arc(P.x+Math.cos(P.dir)*13,P.y+Math.sin(P.dir)*13,3.5,0,7);x.fill();
+// darkness with flashlight cone
+const g=x.createRadialGradient(P.x,P.y,30,P.x,P.y,195);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.55,'rgba(0,0,0,.55)');g.addColorStop(1,'rgba(0,0,0,.86)');
+x.fillStyle=g;x.fillRect(0,0,520,560);
+x.beginPath();x.moveTo(P.x,P.y);x.arc(P.x,P.y,205,P.dir-.42,P.dir+.42);x.closePath();
+const cg=x.createRadialGradient(P.x,P.y,10,P.x,P.y,205);cg.addColorStop(0,'rgba(255,214,120,.5)');cg.addColorStop(1,'rgba(255,214,120,0)');
+x.fillStyle=cg;x.fill();x.restore();}
+function startGame(){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}
+document.getElementById('start').style.display='none';document.getElementById('end').style.display='none';
+reset();knock();requestAnimationFrame(step);}
+document.getElementById('go').onclick=startGame;
+document.getElementById('again').onclick=startGame;
+reset();draw();
+// deterministic screenshot scenes: ?shot=play|title|win|loss
+const shot=new URLSearchParams(location.search).get('shot');
+if(shot==='play'){document.getElementById('start').style.display='none';
+P.x=260;P.y=350;P.dir=-Math.PI/2;E.x=258;E.y=205;E.active=true;got=1;keys[0].taken=true;shake=0;
+msg.textContent='TOK. TOK. TOK. — she is in the corridor.';updateHud(42);draw();}
+else if(shot==='win'){document.getElementById('start').style.display='none';got=3;keys.forEach(k=>k.taken=true);
+P.x=260;P.y=512;updateHud(96);draw();end(true,'YOU <span>ESCAPED</span>','You slip out before 03:00. Behind you, the knocking stops. For tonight.');}
+else if(shot==='loss'){document.getElementById('start').style.display='none';got=2;keys[0].taken=keys[1].taken=true;
+P.x=260;P.y=300;E.x=260;E.y=272;E.active=true;updateHud(71);draw();
+end(false,'SHE <span>KNOCKED</span>','She knocked on your shoulder from behind. The round is over — forever.');}
+</script></body></html>

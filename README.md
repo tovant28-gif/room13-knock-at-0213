@@ -1,0 +1,33 @@
+# Room 13: Knock at 02:13
+
+An original micro-horror game built for the make.fun bounty
+"Make the best horror game" (`best-horror-game-20261220-1600`).
+
+You are the night guard of a boarding house, floor 2. Room 13 has been
+empty since Wulan left — but every night at 02:13, something knocks from
+inside. Collect the **3 keys**, then escape down the stairs before 03:00.
+Do not let **"the other Wulan"** touch you: she wakes when you take the
+first key, and every key makes her faster. Your flashlight cone is your
+only eye; your heartbeat tells you how close she is.
+
+## Play
+
+```sh
+node serve.ts   # serves game/ on http://localhost:8080
+```
+
+Static files under `game/`, no build step, no network requests. All sound
+(knocks, keys, heartbeat) is WebAudio synthesis — no audio files.
+
+## Controls
+
+| Control | Action |
+|---|---|
+| WASD / arrow keys | Move |
+| Shift | Sprint (she hears sprinting and speeds up) |
+| Touch pad | Move on mobile |
+
+Three endings: escape, caught, or the clock reaching 03:00.
+Screenshot scenes: `?shot=play|title|win|loss`.
+
+Everything — story, names, art, sounds — is original.
